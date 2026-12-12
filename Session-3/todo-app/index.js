@@ -1,5 +1,5 @@
 import express from "express";
-import dotenv from "dotenv/config";
+import "dotenv/config";
 import mongoose from "mongoose";
 
 // instantiate express

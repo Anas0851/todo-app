@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,53 +8,203 @@
     <link rel="stylesheet" href="/global.css">
 </head>
 <body>
+
     <%- include('partials/navbar') %>
-    <div class="todo-container" >
-        <% todos.forEach(t => { %>
-        <div class="todo">
-            <h3><%= t.title%></h3>
-            <p><%= t.description %></p>
-            <p><%= t.date %></p>
-            <button onclick='update(<%- JSON.stringify(t) %>)' >Edit</button>
-            <button onclick="remove('<%= t._id %>')" >Remove</button>
+
+    <main>
+
+        <!-- Insert Todo Form -->
+        <section class="todo-form">
+            <h2>Add New Todo</h2>
+
+            <form action="/todo" method="POST">
+                <input
+                    type="text"
+                    name="title"
+                    placeholder="Enter todo title"
+                    required
+                >
+
+                <textarea
+                    name="description"
+                    placeholder="Enter todo description"
+                    rows="3"
+                ></textarea>
+
+                <button type="submit">Add Todo</button>
+            </form>
+        </section>
+
+        <!-- Search Todos -->
+        <section class="todo-search">
+            <h2>Your Todos</h2>
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Search by title or description..."
+            >
+
+            <p id="noResults" hidden>No matching todos found.</p>
+        </section>
+
+        <!-- Display Todos -->
+        <div class="todo-container">
+
+            <% if (todos.length === 0) { %>
+                <p>No todos available. Add your first todo!</p>
+            <% } %>
+
+            <% todos.forEach(t => { %>
+
+                <div class="todo">
+
+                    <h3><%= t.title %></h3>
+
+                    <p class="todo-description">
+                        <%= t.description %>
+                    </p>
+
+                    <p>
+                        <%= new Date(t.date).toLocaleDateString() %>
+                    </p>
+
+                  <button
+                     type="button"
+                     class="edit-btn"
+                     data-id="<%= t._id %>"
+                     data-title="<%= t.title %>"
+                     data-description="<%= t.description %>"
+                     data-date="<%= t.date %>"
+                    >
+                  Edit
+             </button>
+
+                    <button
+                        type="button"
+                        onclick="remove('<%= t._id %>')"
+                    >
+                        Remove
+                    </button>
+
+                </div>
+
+            <% }) %>
+
         </div>
-        <% }) %>
-    </div>
 
-    <div class="update-todo">
-    </div>
-    
+        <!-- Update Todo Container -->
+        <div class="update-todo"></div>
+
+    </main>
+
     <script>
-        const updateTodoContainer = document.querySelector(".update-todo");
 
-        function update({_id, title, description, date}) {
-            console.log(_id, title, description, date);
+        // Edit Todo
+        const updateTodoContainer =
+            document.querySelector(".update-todo");
+
+        function update({ _id, title, description, date }) {
+
             const formHtml = `
                 <form action="/todo/${_id}" method="post">
-                    <input type="text" name="title" value="${title}" placeholder="title">
-                    <textarea type="text" name="description" placeholder="description" rows="5" cols="40">${description}</textarea>
+
+                    <input
+                        type="text"
+                        name="title"
+                        value="${title}"
+                        placeholder="title"
+                        required
+                    >
+
+                    <textarea
+                        name="description"
+                        placeholder="description"
+                        rows="5"
+                    >${description}</textarea>
+
                     <p>${date}</p>
+
                     <input type="submit" value="Update">
+
                 </form>
+
                 <button onclick="closeUpdateBox()">Close</button>
-                `;
+            `;
+
             updateTodoContainer.innerHTML = formHtml;
             updateTodoContainer.style.display = "flex";
         }
-
+document.querySelectorAll(".edit-btn").forEach((button) => {
+    button.addEventListener("click", () => {
+        update({
+            _id: button.dataset.id,
+            title: button.dataset.title,
+            description: button.dataset.description,
+            date: button.dataset.date
+        });
+    });
+});
         function closeUpdateBox() {
             updateTodoContainer.style.display = "none";
         }
 
+
+        // Delete Todo
         async function remove(id) {
+
             const res = await fetch(`/todo/${id}`, {
                 method: "DELETE"
             });
 
             if (res.ok) {
-                window.location.reload(); // Reloads the updated list from GET /
+                window.location.reload();
+            } else {
+                alert("Unable to delete todo.");
             }
         }
+
+
+        // Search Todos
+        
+// Search Todos
+const searchInput = document.getElementById("searchInput");
+const todoCards = document.querySelectorAll(".todo");
+const noResults = document.getElementById("noResults");
+
+searchInput.addEventListener("input", () => {
+    const query = searchInput.value.trim().toLowerCase();
+
+    let matchCount = 0;
+
+    todoCards.forEach(card => {
+        const title = card
+            .querySelector("h3")
+            .textContent.toLowerCase();
+
+        const description = card
+            .querySelector(".todo-description")
+            .textContent.toLowerCase();
+
+        const matches =
+            title.includes(query) ||
+            description.includes(query);
+
+        // Hide or show the card
+        card.style.display = matches ? "" : "none";
+
+        if (matches) {
+            matchCount++;
+        }
+    });
+
+    // Show message if no matching todos exist
+    noResults.style.display =
+        query !== "" && matchCount === 0 ? "block" : "none";
+});
+
+
     </script>
+
 </body>
 </html>
