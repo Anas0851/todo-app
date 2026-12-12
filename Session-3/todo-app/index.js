@@ -12,6 +12,19 @@ app.set("view engine", "ejs");
 app.use(express.static("public"));
 app.use(express.urlencoded({ extended: true }));
 
+// MongoDB connection for local and Vercel
+app.use(async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      await mongoose.connect(process.env.MONGO_URI);
+      console.log("MongoDB connected");
+    }
+    next();
+  } catch (error) {
+    console.error("MongoDB connection error:", error);
+    res.status(500).send("Database connection failed. Check MONGO_URI.");
+  }
+});
 // MongoDB connection
 let mongoConnectionPromise;
 
@@ -135,3 +148,12 @@ if (!process.env.VERCEL) {
 
 // Export Express app for Vercel
 export default app;
+
+// Run server locally only
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 4000;
+
+  app.listen(PORT, () => {
+    console.log(`Server is running at http://localhost:${PORT}`);
+  });
+}
